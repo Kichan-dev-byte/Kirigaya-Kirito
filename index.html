@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>
+      // Ultra-robust matchMedia polyfill
+      (function() {
+        if (typeof window === 'undefined' || window.__MM_POLY__) return;
+        window.__MM_POLY__ = true;
+
+        const patch = (mql) => {
+          if (!mql || typeof mql !== 'object') return mql;
+          
+          if (typeof mql.addListener !== 'function') {
+            try {
+              Object.defineProperty(mql, 'addListener', {
+                value: function(cb) {
+                  if (typeof this.addEventListener === 'function') {
+                    this.addEventListener('change', cb);
+                  }
+                },
+                configurable: true,
+                writable: true
+              });
+            } catch (e) {
+              mql.addListener = function(cb) {
+                if (typeof this.addEventListener === 'function') {
+                  this.addEventListener('change', cb);
+                }
+              };
+            }
+          }
+          
+          if (typeof mql.removeListener !== 'function') {
+            try {
+              Object.defineProperty(mql, 'removeListener', {
+                value: function(cb) {
+                  if (typeof this.removeEventListener === 'function') {
+                    this.removeEventListener('change', cb);
+                  }
+                },
+                configurable: true,
+                writable: true
+              });
+            } catch (e) {
+              mql.removeListener = function(cb) {
+                if (typeof this.removeEventListener === 'function') {
+                  this.removeEventListener('change', cb);
+                }
+              };
+            }
+          }
+          return mql;
+        };
+
+        const original = window.matchMedia;
+        
+        try {
+          Object.defineProperty(window, 'matchMedia', {
+            value: function(query) {
+              let mql;
+              if (typeof original === 'function') {
+                try {
+                  mql = original.call(window, query);
+                } catch (e) {}
+              }
+              
+              if (!mql || typeof mql !== 'object') {
+                mql = {
+                  matches: false,
+                  media: String(query || ''),
+                  onchange: null,
+                  addListener: function() {},
+                  removeListener: function() {},
+                  addEventListener: function() {},
+                  removeEventListener: function() {},
+                  dispatchEvent: function() { return false; }
+                };
+              }
+              
+              return patch(mql);
+            },
+            configurable: true,
+            writable: true
+          });
+        } catch (e) {
+          // Fallback if defineProperty fails
+          const oldMM = window.matchMedia;
+          window.matchMedia = function(q) {
+            let res;
+            if (typeof oldMM === 'function') {
+               try { res = oldMM.call(window, q); } catch(err) {}
+            }
+            if (!res || typeof res !== 'object') {
+              res = { matches: false, media: String(q || ''), addListener: function(){}, removeListener: function(){} };
+            }
+            return patch(res);
+          };
+        }
+
+        if (window.MediaQueryList && window.MediaQueryList.prototype) {
+          patch(window.MediaQueryList.prototype);
+        }
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Google AI Studio App</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
